@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NBA Stats - 球员数据统计</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 顶部导航 -->
+  <header class="header">
+    <div class="header-inner">
+      <a href="/nba-stats/" class="logo" onclick="location.reload()">
+        <i class="fas fa-basketball-ball"></i>
+        <span>NBA Stats</span>
+      </a>
+      <div class="search-wrapper">
+        <div class="search-box">
+          <i class="fas fa-search search-icon"></i>
+          <input type="text" id="searchInput" placeholder="搜索球员姓名，如 James、Curry..." autocomplete="off">
+          <button id="searchClear" class="search-clear" style="display:none">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+        <div id="searchDropdown" class="search-dropdown"></div>
+      </div>
+      <button id="themeToggle" class="btn-icon" title="切换主题">
+        <i class="fas fa-moon"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- 主体布局 -->
+  <div class="app-container">
+    <!-- 侧边栏 -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-section">
+        <h3><i class="fas fa-user-check"></i> 当前球员</h3>
+        <div id="currentPlayerInfo" class="current-player-placeholder">
+          <p class="placeholder-text">搜索并选择一名球员</p>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <h3><i class="fas fa-balance-scale"></i> 对比列表 <span class="badge" id="compareCount">0/5</span></h3>
+        <ul id="compareList" class="compare-list"></ul>
+        <button id="clearCompare" class="btn btn-sm btn-outline" style="display:none">
+          <i class="fas fa-trash"></i> 清空列表
+        </button>
+      </div>
+
+      <div class="sidebar-section">
+        <h3><i class="fas fa-chart-bar"></i> 快捷操作</h3>
+        <button id="btnCompare" class="btn btn-primary btn-block" disabled>
+          <i class="fas fa-columns"></i> 开始对比
+        </button>
+        <button id="btnAddToCompare" class="btn btn-outline btn-block" disabled>
+          <i class="fas fa-plus-circle"></i> 加入对比列表
+        </button>
+      </div>
+    </aside>
+
+    <!-- 移动端侧边栏切换 -->
+    <button id="sidebarToggle" class="btn-icon sidebar-toggle" title="侧边栏">
+      <i class="fas fa-bars"></i>
+    </button>
+
+    <!-- 主内容区 -->
+    <main class="main-content">
+      <!-- 加载状态 -->
+      <div id="loadingOverlay" class="loading-overlay" style="display:none">
+        <div class="spinner">
+          <i class="fas fa-basketball-ball fa-spin"></i>
+          <p>加载中...</p>
+        </div>
+      </div>
+
+      <!-- 空状态 -->
+      <div id="emptyState" class="empty-state">
+        <i class="fas fa-chart-line empty-icon"></i>
+        <h2>NBA 球员数据统计</h2>
+        <p>在上方搜索框输入球员姓名，查看详细数据和可视化图表</p>
+        <div class="quick-players">
+          <span>试试这些球星：</span>
+          <button class="btn btn-sm btn-outline quick-player" data-name="LeBron James">LeBron James</button>
+          <button class="btn btn-sm btn-outline quick-player" data-name="Stephen Curry">Stephen Curry</button>
+          <button class="btn btn-sm btn-outline quick-player" data-name="Kevin Durant">Kevin Durant</button>
+          <button class="btn btn-sm btn-outline quick-player" data-name="Giannis Antetokounmpo">Giannis</button>
+          <button class="btn btn-sm btn-outline quick-player" data-name="Luka Doncic">Luka Doncic</button>
+        </div>
+      </div>
+
+      <!-- 球员资料区 -->
+      <section id="playerProfile" class="player-profile" style="display:none">
+        <div class="profile-card">
+          <div class="profile-avatar">
+            <i class="fas fa-user-circle"></i>
+          </div>
+          <div class="profile-info" id="profileInfo"></div>
+        </div>
+        <div class="stats-cards-grid" id="statsCards"></div>
+      </section>
+
+      <!-- 高级统计 -->
+      <section id="advancedStats" class="advanced-stats" style="display:none">
+        <h2 class="section-title"><i class="fas fa-calculator"></i> 高级统计</h2>
+        <div class="advanced-cards-grid" id="advancedStatsGrid"></div>
+      </section>
+
+      <!-- 生涯趋势图 -->
+      <section id="trendChart" class="chart-section" style="display:none">
+        <h2 class="section-title"><i class="fas fa-chart-line"></i> 生涯趋势</h2>
+        <div class="chart-controls">
+          <button class="btn btn-sm btn-active metric-btn" data-metric="pts">得分</button>
+          <button class="btn btn-sm metric-btn" data-metric="reb">篮板</button>
+          <button class="btn btn-sm metric-btn" data-metric="ast">助攻</button>
+          <button class="btn btn-sm metric-btn" data-metric="stl">抢断</button>
+          <button class="btn btn-sm metric-btn" data-metric="blk">盖帽</button>
+        </div>
+        <div class="chart-container">
+          <canvas id="trendCanvas"></canvas>
+        </div>
+      </section>
+
+      <!-- 历史赛季表格 -->
+      <section id="seasonTable" class="table-section" style="display:none">
+        <h2 class="section-title"><i class="fas fa-table"></i> 历史赛季数据</h2>
+        <div class="table-wrapper">
+          <table id="careerTable">
+            <thead>
+              <tr>
+                <th data-sort="season">赛季 <i class="fas fa-sort"></i></th>
+                <th data-sort="team">球队</th>
+                <th data-sort="games_played">场次</th>
+                <th data-sort="pts">得分</th>
+                <th data-sort="reb">篮板</th>
+                <th data-sort="ast">助攻</th>
+                <th data-sort="stl">抢断</th>
+                <th data-sort="blk">盖帽</th>
+                <th data-sort="fg_pct">FG%</th>
+                <th data-sort="fg3_pct">3P%</th>
+                <th data-sort="ft_pct">FT%</th>
+                <th data-sort="min">时间</th>
+              </tr>
+            </thead>
+            <tbody id="careerTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 对比图表区 -->
+      <section id="compareCharts" class="chart-section" style="display:none">
+        <h2 class="section-title"><i class="fas fa-columns"></i> 球员对比</h2>
+        <div class="compare-charts-grid">
+          <div class="chart-container">
+            <h3>基础数据对比</h3>
+            <canvas id="compareBarCanvas"></canvas>
+          </div>
+          <div class="chart-container">
+            <h3>综合能力雷达图</h3>
+            <canvas id="compareRadarCanvas"></canvas>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 页脚 -->
+  <footer class="footer">
+    <p>数据来源：<a href="https://www.nbaapi.com" target="_blank">nbaapi.com</a> | NBA 球员数据统计</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
